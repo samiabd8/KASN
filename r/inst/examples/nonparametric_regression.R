@@ -42,7 +42,7 @@ stopifnot(isTRUE(all.equal(predict(fit2, sim$x[te, ]), pred[te],
 # Prune-aware tuning on the validation fold
 # res <- kasn_tune(sim$x[tr, ], sim$y[tr], sim$x[va, ], sim$y[va],
 #                  base_params = list(depth = 3), gamma_grid = c(0.3, 0.4),
-#                  batch_size_grid = 32, penalty_scale_grid = c(0.05, 0.1, 1),
+#                  batch_size_grid = 32, penalty_scale_grid = c(1, 2, 4),
 #                  width_scale_grid = c(3, 5), tuning_epochs = 40)
 # fit <- do.call(kasn, c(list(sim$x[tr, ], sim$y[tr], x_val = sim$x[va, ],
 #                             y_val = sim$y[va]), res$best_params))

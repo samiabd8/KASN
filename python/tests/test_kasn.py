@@ -128,7 +128,8 @@ def test_penalty_mode_is_default_and_feasible(data):
     m = KASNRegressor(**FAST).fit(data.X, data.y)
     assert m.delta_mode == "penalty"
     assert m.l12_norm_ <= m.delta_n_ + 1e-4
-    assert m.lambda_n_ == pytest.approx(0.05 * m.architecture_["lambda_rate"])
+    assert m.lambda_n_ == pytest.approx(COMMON_PARAMS["penalty_scale"]
+                                        * m.architecture_["lambda_rate"])
     m2 = KASNRegressor(**{**FAST, "penalty": 0.3}).fit(data.X, data.y)
     assert m2.lambda_n_ == 0.3
 
@@ -182,6 +183,12 @@ def test_architecture_rates():
     assert a["r_n"] == 101 * 35 + 2 * 35 ** 2
 
 
+def test_lambda_rate_is_k2d_order():
+    for n, gamma in ((200, 0.4), (1000, 0.3), (5000, 0.45)):
+        arch = architecture(n, 3, gamma=gamma)
+        assert arch["lambda_rate"] == pytest.approx(n ** (gamma / 2 - 1))
+
+
 def test_check_conditions():
     assert check_conditions(0.4, zeta_delta=0.3, spline_order=4, m=2) == []
     with pytest.warns(UserWarning):
@@ -192,9 +199,9 @@ def test_tune_runs(data):
     res = tune_kasn(data.X, data.y, base_params={k: v for k, v in FAST.items()
                                                  if k not in ("max_epochs",
                                                               "patience")},
-                    batch_size_grid=(64,), penalty_scale_grid=(0.05, 1.0),
+                    batch_size_grid=(64,), penalty_scale_grid=(1.0, 4.0),
                     width_scale_grid=(1,), tuning_epochs=10, verbose=0)
-    assert res.best_params["penalty_scale"] in (0.05, 1.0)
+    assert res.best_params["penalty_scale"] in (1.0, 4.0)
     assert len(res.log) == 2
 
 

@@ -28,7 +28,7 @@ _CHUNK = 8192
 COMMON_PARAMS = dict(
     gamma=0.4, grid_size=None, depth=None, width=None, width_scale=5,
     spline_order=4, grid_range=(-0.05, 1.05), penalty=None,
-    penalty_scale=0.05, delta_mode="penalty", zeta_delta=0.4,
+    penalty_scale=2.0, delta_mode="penalty", zeta_delta=0.4,
     delta_scale=1.0, delta_weight=1.0, prune=True,
     prune_threshold="delta_over_r", prune_value=None, max_active_edges=None,
     finetune_epochs=30, finetune_lr_scale=0.5, finetune_patience=15,
@@ -57,8 +57,9 @@ COMMON_PARAMS_DOC = """
     penalty : float, optional
         Group Lasso weight ``lambda_n`` on ``||c||_{1,2}``. When given it is
         used as is and ``penalty_scale`` is ignored.
-    penalty_scale : float, default=0.05
-        Scale ``C_lambda`` in ``lambda_n = C_lambda sqrt(log(L_n W_n^2) / n)``.
+    penalty_scale : float, default=2.0
+        Scale ``C_lambda`` in ``lambda_n = C_lambda n^(gamma/2 - 1)``, the
+        order required by Assumption K.2(d).
     delta_mode : {'penalty', 'project', 'dual'}, default='penalty'
         Treatment of the radius ``Delta_n = max(5, delta_scale n^zeta_delta)``.
         ``'penalty'`` adds ``delta_weight * max(||c||_{1,2} - Delta_n, 0)^2``

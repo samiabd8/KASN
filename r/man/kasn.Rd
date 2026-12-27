@@ -50,9 +50,9 @@ Defaults to \eqn{\max(3, \lfloor \log n \rfloor)}.
 \item \code{width_scale} (5): \eqn{W_n = C_W \lfloor \log n \rfloor}.
 \item \code{spline_order} (4): de Boor order \eqn{k} (cubic).
 \item \code{grid_range} (\code{c(-0.05, 1.05)}): \eqn{I_\epsilon}.
-\item \code{penalty_scale} (0.05): \eqn{C_\lambda} in
-\eqn{\lambda_n = C_\lambda \sqrt{\log(L_n W_n^2)/n}}. \code{penalty} sets
-\eqn{\lambda_n} directly.
+\item \code{penalty_scale} (2): \eqn{C_\lambda} in
+\eqn{\lambda_n = C_\lambda n^{\gamma/2 - 1}}, the order required by
+Assumption K.2(d). \code{penalty} sets \eqn{\lambda_n} directly.
 \item \code{delta_mode} ("penalty"), \code{zeta_delta} (0.4): radius
 \eqn{\Delta_n = n^{\zeta_\delta}}.
 \item \code{max_active_edges} (\code{NULL}): cap \eqn{s_n}.

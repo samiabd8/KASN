@@ -73,7 +73,7 @@ def main() -> None:
                   patience=a.patience, device=a.device, random_state=a.seed)
     if a.tune:
         res = tune_kasn(Xtr, ytr, Xva, yva, base_params=params,
-                        penalty_scale_grid=(0.05, 0.1, 1.0),
+                        penalty_scale_grid=(1.0, 2.0, 4.0),
                         gamma_grid=(0.3, 0.4), width_scale_grid=(3, 5),
                         batch_size_grid=(32,), tuning_epochs=40,
                         random_state=a.seed)

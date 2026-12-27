@@ -14,9 +14,9 @@
 #' * `width_scale` (5): \eqn{W_n = C_W \lfloor \log n \rfloor}.
 #' * `spline_order` (4): de Boor order \eqn{k} (cubic).
 #' * `grid_range` (`c(-0.05, 1.05)`): \eqn{I_\epsilon}.
-#' * `penalty_scale` (0.05): \eqn{C_\lambda} in
-#'   \eqn{\lambda_n = C_\lambda \sqrt{\log(L_n W_n^2)/n}}. `penalty` sets
-#'   \eqn{\lambda_n} directly.
+#' * `penalty_scale` (2): \eqn{C_\lambda} in
+#'   \eqn{\lambda_n = C_\lambda n^{\gamma/2 - 1}}, the order required by
+#'   Assumption K.2(d). `penalty` sets \eqn{\lambda_n} directly.
 #' * `delta_mode` ("penalty"), `zeta_delta` (0.4): radius
 #'   \eqn{\Delta_n = n^{\zeta_\delta}}.
 #' * `max_active_edges` (`NULL`): cap \eqn{s_n}.

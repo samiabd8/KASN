@@ -1,0 +1,284 @@
+diff --git a/python/README.md b/python/README.md
+index 4711b5d..74e2a97 100644
+--- a/python/README.md
++++ b/python/README.md
+@@ -38,8 +38,8 @@ KASNClassifier()                       # binary logistic
+ | | `r_n = (d + 1) W_n + (L_n - 1) W_n^2` | |
+ | `spline_order` | de Boor order `k` | 4 |
+ | `grid_range` | `I_eps` | `(-0.05, 1.05)` |
+-| `penalty` | `lambda_n` | `C_lambda sqrt(log(L_n W_n^2) / n)` |
+-| `penalty_scale` | `C_lambda` | 0.05 |
++| `penalty` | `lambda_n` | `C_lambda n^(gamma/2 - 1)` |
++| `penalty_scale` | `C_lambda` | 2.0 |
+ | `delta_mode` | `'penalty'`, `'project'`, `'dual'` | `'penalty'` |
+ | `zeta_delta`, `delta_scale` | `Delta_n = max(5, delta_scale n^zeta_delta)` | 0.4, 1.0 |
+ | `max_active_edges` | `s_n` cap | none |
+diff --git a/python/examples/nonparametric_regression.py b/python/examples/nonparametric_regression.py
+index e23a39a..d8d3841 100644
+--- a/python/examples/nonparametric_regression.py
++++ b/python/examples/nonparametric_regression.py
+@@ -73,7 +73,7 @@ def main() -> None:
+                   patience=a.patience, device=a.device, random_state=a.seed)
+     if a.tune:
+         res = tune_kasn(Xtr, ytr, Xva, yva, base_params=params,
+-                        penalty_scale_grid=(0.05, 0.1, 1.0),
++                        penalty_scale_grid=(1.0, 2.0, 4.0),
+                         gamma_grid=(0.3, 0.4), width_scale_grid=(3, 5),
+                         batch_size_grid=(32,), tuning_epochs=40,
+                         random_state=a.seed)
+diff --git a/python/src/kasn/__init__.py b/python/src/kasn/__init__.py
+index 7e88e6e..760c6a0 100644
+--- a/python/src/kasn/__init__.py
++++ b/python/src/kasn/__init__.py
+@@ -28,7 +28,7 @@ from .splines import BSplineBasis
+ from .theory import architecture, check_conditions
+ from .tuning import TuningResult, tune_kasn
+ 
+-__version__ = "0.1.0"
++__version__ = "0.2.0"
+ 
+ 
+ def load(path, device: Optional[str] = None):
+diff --git a/python/src/kasn/base.py b/python/src/kasn/base.py
+index f42cf36..1d27380 100644
+--- a/python/src/kasn/base.py
++++ b/python/src/kasn/base.py
+@@ -28,7 +28,7 @@ _CHUNK = 8192
+ COMMON_PARAMS = dict(
+     gamma=0.4, grid_size=None, depth=None, width=None, width_scale=5,
+     spline_order=4, grid_range=(-0.05, 1.05), penalty=None,
+-    penalty_scale=0.05, delta_mode="penalty", zeta_delta=0.4,
++    penalty_scale=2.0, delta_mode="penalty", zeta_delta=0.4,
+     delta_scale=1.0, delta_weight=1.0, prune=True,
+     prune_threshold="delta_over_r", prune_value=None, max_active_edges=None,
+     finetune_epochs=30, finetune_lr_scale=0.5, finetune_patience=15,
+@@ -57,8 +57,9 @@ COMMON_PARAMS_DOC = """
+     penalty : float, optional
+         Group Lasso weight ``lambda_n`` on ``||c||_{1,2}``. When given it is
+         used as is and ``penalty_scale`` is ignored.
+-    penalty_scale : float, default=0.05
+-        Scale ``C_lambda`` in ``lambda_n = C_lambda sqrt(log(L_n W_n^2) / n)``.
++    penalty_scale : float, default=2.0
++        Scale ``C_lambda`` in ``lambda_n = C_lambda n^(gamma/2 - 1)``, the
++        order required by Assumption K.2(d).
+     delta_mode : {'penalty', 'project', 'dual'}, default='penalty'
+         Treatment of the radius ``Delta_n = max(5, delta_scale n^zeta_delta)``.
+         ``'penalty'`` adds ``delta_weight * max(||c||_{1,2} - Delta_n, 0)^2``
+diff --git a/python/src/kasn/classifier.py b/python/src/kasn/classifier.py
+index edecb56..d23e8ed 100644
+--- a/python/src/kasn/classifier.py
++++ b/python/src/kasn/classifier.py
+@@ -30,7 +30,7 @@ class KASNClassifier(ClassifierMixin, BaseKASN):
+                  depth: Optional[int] = None, width: Optional[int] = None,
+                  width_scale: int = 5, spline_order: int = 4,
+                  grid_range: tuple = (-0.05, 1.05),
+-                 penalty: Optional[float] = None, penalty_scale: float = 0.05,
++                 penalty: Optional[float] = None, penalty_scale: float = 2.0,
+                  delta_mode: str = "penalty", zeta_delta: float = 0.4,
+                  delta_scale: float = 1.0, delta_weight: float = 1.0,
+                  prune: bool = True, prune_threshold: str = "delta_over_r",
+diff --git a/python/src/kasn/regressor.py b/python/src/kasn/regressor.py
+index 8f3ed4a..f5f73e1 100644
+--- a/python/src/kasn/regressor.py
++++ b/python/src/kasn/regressor.py
+@@ -44,7 +44,7 @@ class KASNRegressor(RegressorMixin, BaseKASN):
+                  grid_size: Optional[int] = None, depth: Optional[int] = None,
+                  width: Optional[int] = None, width_scale: int = 5,
+                  spline_order: int = 4, grid_range: tuple = (-0.05, 1.05),
+-                 penalty: Optional[float] = None, penalty_scale: float = 0.05,
++                 penalty: Optional[float] = None, penalty_scale: float = 2.0,
+                  delta_mode: str = "penalty", zeta_delta: float = 0.4,
+                  delta_scale: float = 1.0, delta_weight: float = 1.0,
+                  prune: bool = True, prune_threshold: str = "delta_over_r",
+diff --git a/python/src/kasn/theory.py b/python/src/kasn/theory.py
+index 9b07f99..e0e53ab 100644
+--- a/python/src/kasn/theory.py
++++ b/python/src/kasn/theory.py
+@@ -30,8 +30,9 @@ def architecture(n: int, d: int, *, gamma: float = 0.4,
+     Returns
+     -------
+     dict with keys ``n, d, G, L, W, r_n, delta_target, lambda_rate``, where
+-    ``lambda_rate = sqrt(log(L_n W_n^2) / n)``, so that the Group Lasso weight
+-    is ``lambda_n = C_lambda * lambda_rate`` for penalty scale ``C_lambda``.
++    ``lambda_rate = n^(gamma/2 - 1)``, the order of the Group Lasso weight
++    under Assumption K.2(d), so that ``lambda_n = C_lambda * lambda_rate``
++    for penalty scale ``C_lambda``.
+     """
+     n, d = int(n), int(d)
+     if n < 3:
+@@ -45,7 +46,7 @@ def architecture(n: int, d: int, *, gamma: float = 0.4,
+     return {
+         "n": n, "d": d, "G": G, "L": L, "W": W, "r_n": int(r_n),
+         "delta_target": float(max(5.0, delta_scale * n ** zeta_delta)),
+-        "lambda_rate": float(math.sqrt(math.log(L * W ** 2 + 1e-8) / n)),
++        "lambda_rate": float(n ** (gamma / 2.0 - 1.0)),
+     }
+ 
+ 
+diff --git a/python/src/kasn/tuning.py b/python/src/kasn/tuning.py
+index d0d2439..96d7644 100644
+--- a/python/src/kasn/tuning.py
++++ b/python/src/kasn/tuning.py
+@@ -50,7 +50,7 @@ def tune_kasn(X, y, X_val=None, y_val=None, *, estimator=KASNRegressor,
+               gamma_grid: Sequence[float] = (0.4,),
+               learning_rate_grid: Sequence[float] = (1e-3,),
+               batch_size_grid: Sequence[int] = (16, 32, 64),
+-              penalty_scale_grid: Sequence[float] = (0.05, 0.1, 1.0, 5.0),
++              penalty_scale_grid: Sequence[float] = (0.5, 1.0, 2.0, 4.0, 8.0),
+               width_scale_grid: Sequence[int] = (5, 15),
+               tuning_epochs: int = 50, tuning_patience: Optional[int] = 10,
+               prune_aware: bool = True, selection: str = "validation",
+diff --git a/python/tests/test_kasn.py b/python/tests/test_kasn.py
+index bf2f564..c9a720b 100644
+--- a/python/tests/test_kasn.py
++++ b/python/tests/test_kasn.py
+@@ -128,7 +128,8 @@ def test_penalty_mode_is_default_and_feasible(data):
+     m = KASNRegressor(**FAST).fit(data.X, data.y)
+     assert m.delta_mode == "penalty"
+     assert m.l12_norm_ <= m.delta_n_ + 1e-4
+-    assert m.lambda_n_ == pytest.approx(0.05 * m.architecture_["lambda_rate"])
++    assert m.lambda_n_ == pytest.approx(COMMON_PARAMS["penalty_scale"]
++                                        * m.architecture_["lambda_rate"])
+     m2 = KASNRegressor(**{**FAST, "penalty": 0.3}).fit(data.X, data.y)
+     assert m2.lambda_n_ == 0.3
+ 
+@@ -182,6 +183,12 @@ def test_architecture_rates():
+     assert a["r_n"] == 101 * 35 + 2 * 35 ** 2
+ 
+ 
++def test_lambda_rate_is_k2d_order():
++    for n, gamma in ((200, 0.4), (1000, 0.3), (5000, 0.45)):
++        arch = architecture(n, 3, gamma=gamma)
++        assert arch["lambda_rate"] == pytest.approx(n ** (gamma / 2 - 1))
++
++
+ def test_check_conditions():
+     assert check_conditions(0.4, zeta_delta=0.3, spline_order=4, m=2) == []
+     with pytest.warns(UserWarning):
+@@ -192,9 +199,9 @@ def test_tune_runs(data):
+     res = tune_kasn(data.X, data.y, base_params={k: v for k, v in FAST.items()
+                                                  if k not in ("max_epochs",
+                                                               "patience")},
+-                    batch_size_grid=(64,), penalty_scale_grid=(0.05, 1.0),
++                    batch_size_grid=(64,), penalty_scale_grid=(1.0, 4.0),
+                     width_scale_grid=(1,), tuning_epochs=10, verbose=0)
+-    assert res.best_params["penalty_scale"] in (0.05, 1.0)
++    assert res.best_params["penalty_scale"] in (1.0, 4.0)
+     assert len(res.log) == 2
+ 
+ 
+diff --git a/r/DESCRIPTION b/r/DESCRIPTION
+index 53f2e51..702c5ea 100644
+--- a/r/DESCRIPTION
++++ b/r/DESCRIPTION
+@@ -1,7 +1,7 @@
+ Package: kasn
+ Type: Package
+ Title: Kolmogorov-Arnold Sieve Networks
+-Version: 0.1.0
++Version: 0.2.0
+ Authors@R:
+     person("Sami", "Abdurahman", email = "you@example.org",
+            role = c("aut", "cre", "cph"))
+diff --git a/r/R/kasn.R b/r/R/kasn.R
+index d4b0243..57e1cb0 100644
+--- a/r/R/kasn.R
++++ b/r/R/kasn.R
+@@ -14,9 +14,9 @@
+ #' * `width_scale` (5): \eqn{W_n = C_W \lfloor \log n \rfloor}.
+ #' * `spline_order` (4): de Boor order \eqn{k} (cubic).
+ #' * `grid_range` (`c(-0.05, 1.05)`): \eqn{I_\epsilon}.
+-#' * `penalty_scale` (0.05): \eqn{C_\lambda} in
+-#'   \eqn{\lambda_n = C_\lambda \sqrt{\log(L_n W_n^2)/n}}. `penalty` sets
+-#'   \eqn{\lambda_n} directly.
++#' * `penalty_scale` (2): \eqn{C_\lambda} in
++#'   \eqn{\lambda_n = C_\lambda n^{\gamma/2 - 1}}, the order required by
++#'   Assumption K.2(d). `penalty` sets \eqn{\lambda_n} directly.
+ #' * `delta_mode` ("penalty"), `zeta_delta` (0.4): radius
+ #'   \eqn{\Delta_n = n^{\zeta_\delta}}.
+ #' * `max_active_edges` (`NULL`): cap \eqn{s_n}.
+diff --git a/r/R/tune.R b/r/R/tune.R
+index 1c99b16..d1911fb 100644
+--- a/r/R/tune.R
++++ b/r/R/tune.R
+@@ -21,7 +21,7 @@
+ kasn_tune <- function(x, y, x_val = NULL, y_val = NULL, loss = "squared",
+                       base_params = list(), gamma_grid = 0.4,
+                       learning_rate_grid = 1e-3, batch_size_grid = c(16, 32, 64),
+-                      penalty_scale_grid = c(0.05, 0.1, 1, 5),
++                      penalty_scale_grid = c(0.5, 1, 2, 4, 8),
+                       width_scale_grid = c(5, 15), tuning_epochs = 50,
+                       tuning_patience = 10, selection = "validation",
+                       seed = 0, verbose = TRUE) {
+diff --git a/r/README.md b/r/README.md
+index 534e46b..604bcb5 100644
+--- a/r/README.md
++++ b/r/README.md
+@@ -17,7 +17,7 @@ kasn(x, y, loss = "quantile", quantile = 0.9)
+ kasn(x, y, loss = "poisson")
+ kasn(x, yfactor, loss = "logistic")      # predict(type = "response" | "class")
+ kasn(y ~ ., data = df, val_data = df_val)
+-kasn_tune(x, y, x_val, y_val, penalty_scale_grid = c(0.05, 0.1, 1))
++kasn_tune(x, y, x_val, y_val, penalty_scale_grid = c(1, 2, 4))
+ ```
+ 
+ Parameters pass through `...` to the Python estimator, see `kasn_defaults()`.
+diff --git a/r/inst/examples/nonparametric_regression.R b/r/inst/examples/nonparametric_regression.R
+index 3bc0db9..b549920 100644
+--- a/r/inst/examples/nonparametric_regression.R
++++ b/r/inst/examples/nonparametric_regression.R
+@@ -42,7 +42,7 @@ stopifnot(isTRUE(all.equal(predict(fit2, sim$x[te, ]), pred[te],
+ # Prune-aware tuning on the validation fold
+ # res <- kasn_tune(sim$x[tr, ], sim$y[tr], sim$x[va, ], sim$y[va],
+ #                  base_params = list(depth = 3), gamma_grid = c(0.3, 0.4),
+-#                  batch_size_grid = 32, penalty_scale_grid = c(0.05, 0.1, 1),
++#                  batch_size_grid = 32, penalty_scale_grid = c(1, 2, 4),
+ #                  width_scale_grid = c(3, 5), tuning_epochs = 40)
+ # fit <- do.call(kasn, c(list(sim$x[tr, ], sim$y[tr], x_val = sim$x[va, ],
+ #                             y_val = sim$y[va]), res$best_params))
+diff --git a/r/man/kasn.Rd b/r/man/kasn.Rd
+index 6f7fca1..85c60fb 100644
+--- a/r/man/kasn.Rd
++++ b/r/man/kasn.Rd
+@@ -50,9 +50,9 @@ Defaults to \eqn{\max(3, \lfloor \log n \rfloor)}.
+ \item \code{width_scale} (5): \eqn{W_n = C_W \lfloor \log n \rfloor}.
+ \item \code{spline_order} (4): de Boor order \eqn{k} (cubic).
+ \item \code{grid_range} (\code{c(-0.05, 1.05)}): \eqn{I_\epsilon}.
+-\item \code{penalty_scale} (0.05): \eqn{C_\lambda} in
+-\eqn{\lambda_n = C_\lambda \sqrt{\log(L_n W_n^2)/n}}. \code{penalty} sets
+-\eqn{\lambda_n} directly.
++\item \code{penalty_scale} (2): \eqn{C_\lambda} in
++\eqn{\lambda_n = C_\lambda n^{\gamma/2 - 1}}, the order required by
++Assumption K.2(d). \code{penalty} sets \eqn{\lambda_n} directly.
+ \item \code{delta_mode} ("penalty"), \code{zeta_delta} (0.4): radius
+ \eqn{\Delta_n = n^{\zeta_\delta}}.
+ \item \code{max_active_edges} (\code{NULL}): cap \eqn{s_n}.
+diff --git a/r/man/kasn_tune.Rd b/r/man/kasn_tune.Rd
+index 713736d..2b05f36 100644
+--- a/r/man/kasn_tune.Rd
++++ b/r/man/kasn_tune.Rd
+@@ -14,7 +14,7 @@ kasn_tune(
+   gamma_grid = 0.4,
+   learning_rate_grid = 0.001,
+   batch_size_grid = c(16, 32, 64),
+-  penalty_scale_grid = c(0.05, 0.1, 1, 5),
++  penalty_scale_grid = c(0.5, 1, 2, 4, 8),
+   width_scale_grid = c(5, 15),
+   tuning_epochs = 50,
+   tuning_patience = 10,
+diff --git a/r/tests/testthat/test-kasn.R b/r/tests/testthat/test-kasn.R
+index 1a8efd5..de762d5 100644
+--- a/r/tests/testthat/test-kasn.R
++++ b/r/tests/testthat/test-kasn.R
+@@ -88,9 +88,9 @@ test_that("tuning returns usable parameters", {
+   sim <- sim_data()
+   base <- fast[setdiff(names(fast), c("max_epochs", "patience"))]
+   res <- kasn_tune(sim$x, sim$y, base_params = base, batch_size_grid = 64,
+-                   penalty_scale_grid = c(0.05, 1), width_scale_grid = 1,
++                   penalty_scale_grid = c(1, 4), width_scale_grid = 1,
+                    tuning_epochs = 10, verbose = FALSE)
+-  expect_true(res$best_params$penalty_scale %in% c(0.05, 1))
++  expect_true(res$best_params$penalty_scale %in% c(1, 4))
+   expect_equal(nrow(res$log), 2)
+   fit <- do.call(kasn, c(list(sim$x, sim$y), res$best_params,
+                          list(max_epochs = 10)))

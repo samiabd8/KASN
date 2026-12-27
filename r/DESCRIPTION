@@ -1,7 +1,7 @@
 Package: kasn
 Type: Package
 Title: Kolmogorov-Arnold Sieve Networks
-Version: 0.1.0
+Version: 0.2.0
 Authors@R:
     person("Sami", "Abdurahman", email = "you@example.org",
            role = c("aut", "cre", "cph"))
