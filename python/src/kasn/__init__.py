@@ -28,7 +28,7 @@ from .splines import BSplineBasis
 from .theory import architecture, check_conditions
 from .tuning import TuningResult, tune_kasn
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 
 def load(path, device: Optional[str] = None):

@@ -38,8 +38,8 @@ KASNClassifier()                       # binary logistic
 | | `r_n = (d + 1) W_n + (L_n - 1) W_n^2` | |
 | `spline_order` | de Boor order `k` | 4 |
 | `grid_range` | `I_eps` | `(-0.05, 1.05)` |
-| `penalty` | `lambda_n` | `C_lambda sqrt(log(L_n W_n^2) / n)` |
-| `penalty_scale` | `C_lambda` | 0.05 |
+| `penalty` | `lambda_n` | `C_lambda n^(gamma/2 - 1)` |
+| `penalty_scale` | `C_lambda` | 2.0 |
 | `delta_mode` | `'penalty'`, `'project'`, `'dual'` | `'penalty'` |
 | `zeta_delta`, `delta_scale` | `Delta_n = max(5, delta_scale n^zeta_delta)` | 0.4, 1.0 |
 | `max_active_edges` | `s_n` cap | none |

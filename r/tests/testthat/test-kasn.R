@@ -88,9 +88,9 @@ test_that("tuning returns usable parameters", {
   sim <- sim_data()
   base <- fast[setdiff(names(fast), c("max_epochs", "patience"))]
   res <- kasn_tune(sim$x, sim$y, base_params = base, batch_size_grid = 64,
-                   penalty_scale_grid = c(0.05, 1), width_scale_grid = 1,
+                   penalty_scale_grid = c(1, 4), width_scale_grid = 1,
                    tuning_epochs = 10, verbose = FALSE)
-  expect_true(res$best_params$penalty_scale %in% c(0.05, 1))
+  expect_true(res$best_params$penalty_scale %in% c(1, 4))
   expect_equal(nrow(res$log), 2)
   fit <- do.call(kasn, c(list(sim$x, sim$y), res$best_params,
                          list(max_epochs = 10)))

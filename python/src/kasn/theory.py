@@ -30,8 +30,9 @@ def architecture(n: int, d: int, *, gamma: float = 0.4,
     Returns
     -------
     dict with keys ``n, d, G, L, W, r_n, delta_target, lambda_rate``, where
-    ``lambda_rate = sqrt(log(L_n W_n^2) / n)``, so that the Group Lasso weight
-    is ``lambda_n = C_lambda * lambda_rate`` for penalty scale ``C_lambda``.
+    ``lambda_rate = n^(gamma/2 - 1)``, the order of the Group Lasso weight
+    under Assumption K.2(d), so that ``lambda_n = C_lambda * lambda_rate``
+    for penalty scale ``C_lambda``.
     """
     n, d = int(n), int(d)
     if n < 3:
@@ -45,7 +46,7 @@ def architecture(n: int, d: int, *, gamma: float = 0.4,
     return {
         "n": n, "d": d, "G": G, "L": L, "W": W, "r_n": int(r_n),
         "delta_target": float(max(5.0, delta_scale * n ** zeta_delta)),
-        "lambda_rate": float(math.sqrt(math.log(L * W ** 2 + 1e-8) / n)),
+        "lambda_rate": float(n ** (gamma / 2.0 - 1.0)),
     }
 
 

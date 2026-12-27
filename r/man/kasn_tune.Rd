@@ -14,7 +14,7 @@ kasn_tune(
   gamma_grid = 0.4,
   learning_rate_grid = 0.001,
   batch_size_grid = c(16, 32, 64),
-  penalty_scale_grid = c(0.05, 0.1, 1, 5),
+  penalty_scale_grid = c(0.5, 1, 2, 4, 8),
   width_scale_grid = c(5, 15),
   tuning_epochs = 50,
   tuning_patience = 10,

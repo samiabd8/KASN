@@ -30,7 +30,7 @@ class KASNClassifier(ClassifierMixin, BaseKASN):
                  depth: Optional[int] = None, width: Optional[int] = None,
                  width_scale: int = 5, spline_order: int = 4,
                  grid_range: tuple = (-0.05, 1.05),
-                 penalty: Optional[float] = None, penalty_scale: float = 0.05,
+                 penalty: Optional[float] = None, penalty_scale: float = 2.0,
                  delta_mode: str = "penalty", zeta_delta: float = 0.4,
                  delta_scale: float = 1.0, delta_weight: float = 1.0,
                  prune: bool = True, prune_threshold: str = "delta_over_r",

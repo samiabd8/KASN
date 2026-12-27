@@ -17,7 +17,7 @@ kasn(x, y, loss = "quantile", quantile = 0.9)
 kasn(x, y, loss = "poisson")
 kasn(x, yfactor, loss = "logistic")      # predict(type = "response" | "class")
 kasn(y ~ ., data = df, val_data = df_val)
-kasn_tune(x, y, x_val, y_val, penalty_scale_grid = c(0.05, 0.1, 1))
+kasn_tune(x, y, x_val, y_val, penalty_scale_grid = c(1, 2, 4))
 ```
 
 Parameters pass through `...` to the Python estimator, see `kasn_defaults()`.
